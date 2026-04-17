@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StopMyBru</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #111827;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 20px;
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    header { margin-bottom: 20px; }
+    header h1 { color: #22c55e; font-size: 1.4rem; font-weight: 700; }
+    header p  { color: #6b7280; font-size: 0.82rem; margin-top: 2px; }
+
+    .card {
+      background: #1f2937;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b7280;
+      margin-bottom: 10px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+    }
+    .label { color: #9ca3af; font-size: 0.88rem; }
+    .value { font-weight: 600; font-size: 0.9rem; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .green  { background: #052e16; color: #4ade80; }
+    .red    { background: #450a0a; color: #f87171; }
+    .yellow { background: #451a03; color: #fbbf24; }
+    .gray   { background: #374151; color: #9ca3af; }
+
+    /* Big weight display */
+    .weight-display {
+      text-align: center;
+      padding: 8px 0 6px;
+    }
+    .weight-display .big { font-size: 2.4rem; font-weight: 700; color: #22c55e; }
+    .weight-display .unit { font-size: 1rem; color: #6b7280; margin-left: 4px; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.1s;
+    }
+    .btn:active { opacity: 0.7; }
+    .btn-green  { background: #15803d; color: #fff; }
+    .btn-red    { background: #b91c1c; color: #fff; }
+    .btn-orange { background: #92400e; color: #fde68a; }
+    .btn-gray   { background: #374151; color: #d1d5db; }
+    .btn-row    { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .note {
+      font-size: 0.78rem;
+      color: #6b7280;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+    .note strong { color: #22c55e; }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: #1f2937;
+      border: 1px solid #374151;
+      color: #f3f4f6;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>StopMyBru</h1>
+    <p>Weight-triggered relay module — diagnostic interface</p>
+  </header>
+
+  <!-- Connection Status -->
+  <div class="card">
+    <div class="card-title">Connection to WeighMyBru</div>
+    <div class="row">
+      <span class="label">Status</span>
+      <span class="badge gray" id="pairingBadge">–</span>
+    </div>
+    <div class="row">
+      <span class="label">WMB MAC</span>
+      <span class="value" style="font-size:0.8rem;color:#d1d5db" id="wmbMac">–</span>
+    </div>
+    <div class="row">
+      <span class="label">Channel</span>
+      <span class="value" id="wmbChannel">–</span>
+    </div>
+  </div>
+
+  <!-- Relay State -->
+  <div class="card">
+    <div class="card-title">Relay</div>
+    <div class="row">
+      <span class="label">State</span>
+      <span class="badge gray" id="relayBadge">–</span>
+    </div>
+    <div class="row">
+      <span class="label">Logic</span>
+      <span class="value" id="invertLabel">–</span>
+    </div>
+  </div>
+
+  <!-- Live Weight -->
+  <div class="card">
+    <div class="card-title">Weight (from WeighMyBru)</div>
+    <div class="weight-display">
+      <span class="big" id="weightValue">–</span><span class="unit">g</span>
+    </div>
+    <div class="row">
+      <span class="label">Cut-off setpoint</span>
+      <span class="value" id="setpointValue">–</span>
+    </div>
+    <div class="row">
+      <span class="label">Feed</span>
+      <span class="badge gray" id="weightValidBadge">–</span>
+    </div>
+  </div>
+
+  <!-- Manual Override -->
+  <div class="card">
+    <div class="card-title">Manual Control (test only)</div>
+    <div class="btn-row">
+      <button class="btn btn-green"  onclick="forceRelay(true)">Force Relay ON</button>
+      <button class="btn btn-red"    onclick="forceRelay(false)">Force Relay OFF</button>
+    </div>
+    <p class="note">
+      Manual controls are for hardware testing only.<br>
+      During normal use the relay is controlled by <strong>WeighMyBru</strong>.
+    </p>
+  </div>
+
+  <!-- Device Info -->
+  <div class="card">
+    <div class="card-title">Device</div>
+    <div class="row">
+      <span class="label">AP SSID</span>
+      <span class="value" style="font-size:0.8rem" id="apSSID">–</span>
+    </div>
+    <div class="row">
+      <span class="label">IP address</span>
+      <span class="value" style="font-size:0.8rem" id="apIP">–</span>
+    </div>
+    <div class="row">
+      <span class="label">Uptime</span>
+      <span class="value" id="uptime">–</span>
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-orange" onclick="unpairDevice()">Unpair &amp; Re-scan</button>
+      <button class="btn btn-gray"   onclick="restartDevice()">Restart</button>
+    </div>
+    <p class="note" style="margin-top:12px">
+      To set the cut-off weight and manage pairing, use the
+      <strong>WeighMyBru</strong> web interface.<br>
+      Access this page at <strong>http://stopmybru.local</strong>
+      or <strong>http://192.168.4.1</strong> while connected to the StopMyBru AP.
+    </p>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(function() { t.classList.remove('show'); }, 2500);
+    }
+
+    function updateUI(d) {
+      // Pairing badge
+      var pb = document.getElementById('pairingBadge');
+      if (d.paired) {
+        pb.textContent = 'Paired'; pb.className = 'badge green';
+      } else if (d.pairingState === 'scanning' || d.pairingState === 'pairing') {
+        pb.textContent = d.pairingState === 'scanning' ? 'Scanning…' : 'Pairing…';
+        pb.className = 'badge yellow';
+      } else {
+        pb.textContent = 'Not Paired'; pb.className = 'badge gray';
+      }
+
+      document.getElementById('wmbMac').textContent =
+        d.paired ? d.wmbMac : '–';
+      document.getElementById('wmbChannel').textContent =
+        d.paired ? 'Ch ' + d.wmbChannel : '–';
+
+      // Relay
+      var rb = document.getElementById('relayBadge');
+      rb.textContent = d.relayOn ? 'ON' : 'OFF';
+      rb.className   = 'badge ' + (d.relayOn ? 'red' : 'green');
+
+      document.getElementById('invertLabel').textContent =
+        d.invert ? 'Active-HIGH' : 'Active-LOW (default)';
+
+      // Weight
+      document.getElementById('weightValue').textContent =
+        d.weightValid ? d.lastWeight.toFixed(1) : '–';
+      document.getElementById('setpointValue').textContent =
+        d.setpoint.toFixed(1) + ' g';
+
+      var wvb = document.getElementById('weightValidBadge');
+      wvb.textContent = d.weightValid ? 'Live' : 'No data';
+      wvb.className   = 'badge ' + (d.weightValid ? 'green' : 'gray');
+
+      // Device
+      document.getElementById('apSSID').textContent = d.apSSID;
+      document.getElementById('apIP').textContent   = d.apIP;
+      var s = d.uptime;
+      document.getElementById('uptime').textContent =
+        Math.floor(s / 3600) + 'h ' +
+        Math.floor((s % 3600) / 60) + 'm ' +
+        (s % 60) + 's';
+    }
+
+    function poll() {
+      fetch('/api/status')
+        .then(function(r) { return r.json(); })
+        .then(function(d) { updateUI(d); })
+        .catch(function() {});
+    }
+
+    function forceRelay(on) {
+      fetch('/api/relay/' + (on ? 'on' : 'off'), { method: 'POST' })
+        .then(function() { poll(); showToast('Relay forced ' + (on ? 'ON' : 'OFF')); })
+        .catch(function() {});
+    }
+
+    function unpairDevice() {
+      if (!confirm('Unpair StopMyBru from WeighMyBru and start a new pairing scan?')) return;
+      fetch('/api/unpair', { method: 'POST' })
+        .then(function() { showToast('Unpairing — scanning started'); poll(); })
+        .catch(function() {});
+    }
+
+    function restartDevice() {
+      if (!confirm('Restart StopMyBru?')) return;
+      fetch('/api/restart', { method: 'POST' })
+        .then(function() {
+          showToast('Restarting…');
+          setTimeout(poll, 4000);
+        })
+        .catch(function() {});
+    }
+
+    poll();
+    setInterval(poll, 2000);
+  </script>
+</body>
+</html>
